@@ -1,0 +1,98 @@
+[
+  {
+    "product": "Laptop Pro",
+    "category": "Electronics",
+    "price": 1299.99,
+    "stock": 45,
+    "rating": 4.7,
+    "reviews": 892
+  },
+  {
+    "product": "Wireless Mouse",
+    "category": "Accessories",
+    "price": 49.99,
+    "stock": 230,
+    "rating": 4.5,
+    "reviews": 3421
+  },
+  {
+    "product": "USB Hub",
+    "category": "Accessories",
+    "price": 34.99,
+    "stock": 180,
+    "rating": 4.3,
+    "reviews": 1205
+  },
+  {
+    "product": "Monitor 27\"",
+    "category": "Electronics",
+    "price": 599.99,
+    "stock": 28,
+    "rating": 4.8,
+    "reviews": 561
+  },
+  {
+    "product": "Keyboard Mech",
+    "category": "Accessories",
+    "price": 129.99,
+    "stock": 95,
+    "rating": 4.6,
+    "reviews": 2103
+  },
+  {
+    "product": "Webcam HD",
+    "category": "Electronics",
+    "price": 89.99,
+    "stock": 112,
+    "rating": 4.2,
+    "reviews": 789
+  },
+  {
+    "product": "Headset Pro",
+    "category": "Audio",
+    "price": 249.99,
+    "stock": 67,
+    "rating": 4.9,
+    "reviews": 1456
+  },
+  {
+    "product": "Desk Lamp",
+    "category": "Furniture",
+    "price": 79.99,
+    "stock": 320,
+    "rating": 4.4,
+    "reviews": 672
+  },
+  {
+    "product": "Chair Ergo",
+    "category": "Furniture",
+    "price": 899.99,
+    "stock": 15,
+    "rating": 4.8,
+    "reviews": 341
+  },
+  {
+    "product": "SSD 1TB",
+    "category": "Storage",
+    "price": 109.99,
+    "stock": 200,
+    "rating": 4.7,
+    "reviews": 5672
+  },
+  {
+    "product": "RAM 32GB",
+    "category": "Storage",
+    "price": 159.99,
+    "stock": 88,
+    "rating": 4.6,
+    "reviews": 2341
+  },
+  {
+    "product": "Tablet 10\"",
+    "category": "Electronics",
+    "price": 449.99,
+    "stock": 55,
+    "rating": 4.5,
+    "reviews": 987
+  }
+]

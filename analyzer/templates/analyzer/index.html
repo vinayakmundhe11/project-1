@@ -1,0 +1,1322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Datalytics — Intelligent Data Explorer</title>
+{% load static %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,400&family=Syne:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --surface2: #18181f;
+    --surface3: #1f1f2a;
+    --border: #2a2a38;
+    --border2: #3a3a4a;
+    --accent: #6366f1;
+    --accent2: #818cf8;
+    --accent3: #a5b4fc;
+    --gold: #f59e0b;
+    --green: #10b981;
+    --red: #ef4444;
+    --text: #e8e8f0;
+    --text2: #9999b0;
+    --text3: #6666808;
+    --radius: 12px;
+    --radius2: 8px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── Nav ── */
+  nav {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(10,10,15,0.92);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 16px;
+    padding: 0 24px; height: 58px;
+  }
+  .logo {
+    font-family: 'Syne', sans-serif;
+    font-size: 22px; font-weight: 800;
+    background: linear-gradient(135deg, var(--accent2), var(--gold));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+    letter-spacing: -0.5px;
+  }
+  .logo span { -webkit-text-fill-color: var(--text2); font-weight: 400; font-size: 13px; margin-left: 8px; }
+  nav .spacer { flex: 1; }
+  .nav-pill {
+    font-family: 'DM Mono', monospace; font-size: 11px;
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text2); padding: 4px 12px; border-radius: 20px;
+  }
+
+  /* ── Layout ── */
+  .app-layout {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    min-height: calc(100vh - 58px);
+  }
+
+  /* ── Sidebar ── */
+  .sidebar {
+    border-right: 1px solid var(--border);
+    background: var(--surface);
+    display: flex; flex-direction: column;
+    overflow-y: auto;
+  }
+
+  .sidebar-section {
+    padding: 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .sidebar-section:last-child { border-bottom: none; flex: 1; }
+
+  .section-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px; font-weight: 500;
+    color: var(--text2); text-transform: uppercase;
+    letter-spacing: 1.5px; margin-bottom: 14px;
+  }
+
+  /* ── Upload Zone ── */
+  .upload-zone {
+    border: 2px dashed var(--border2);
+    border-radius: var(--radius);
+    padding: 32px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: var(--surface2);
+    position: relative;
+  }
+  .upload-zone:hover, .upload-zone.drag-over {
+    border-color: var(--accent);
+    background: rgba(99,102,241,0.06);
+  }
+  .upload-zone input[type=file] {
+    position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+  }
+  .upload-icon {
+    font-size: 32px; margin-bottom: 10px;
+    filter: grayscale(0.3);
+  }
+  .upload-title {
+    font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 600;
+    color: var(--text); margin-bottom: 6px;
+  }
+  .upload-sub { font-size: 11px; color: var(--text2); }
+  .upload-formats {
+    margin-top: 10px;
+    display: flex; flex-wrap: wrap; gap: 4px; justify-content: center;
+  }
+  .fmt-badge {
+    background: var(--surface3); border: 1px solid var(--border);
+    color: var(--text2); font-family: 'DM Mono', monospace;
+    font-size: 9px; padding: 2px 6px; border-radius: 4px;
+  }
+
+  /* ── Progress ── */
+  .progress-bar {
+    height: 3px; background: var(--surface3); border-radius: 2px;
+    margin-top: 12px; overflow: hidden; display: none;
+  }
+  .progress-fill {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, var(--accent), var(--gold));
+    border-radius: 2px; transition: width 0.3s;
+    animation: shimmer 1.5s infinite;
+  }
+  @keyframes shimmer {
+    0%,100% { opacity: 1; } 50% { opacity: 0.7; }
+  }
+
+  /* ── File Info ── */
+  .file-info {
+    display: none; background: var(--surface2); border: 1px solid var(--border);
+    border-radius: var(--radius2); padding: 12px; margin-top: 12px;
+  }
+  .file-info.active { display: block; }
+  .file-name { font-family: 'DM Mono', monospace; font-size: 12px; color: var(--accent3); }
+  .file-meta { font-size: 11px; color: var(--text2); margin-top: 4px; }
+
+  /* ── Stats Cards ── */
+  .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .stat-card {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: var(--radius2); padding: 12px;
+  }
+  .stat-val {
+    font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 700;
+    color: var(--accent3);
+  }
+  .stat-lbl { font-size: 10px; color: var(--text2); margin-top: 2px; }
+
+  /* ── Column List ── */
+  .col-list { display: flex; flex-direction: column; gap: 4px; }
+  .col-item {
+    display: flex; align-items: center; gap: 8px;
+    padding: 6px 8px; border-radius: var(--radius2);
+    background: var(--surface2); border: 1px solid var(--border);
+    font-size: 12px;
+  }
+  .col-type {
+    font-family: 'DM Mono', monospace; font-size: 9px;
+    padding: 1px 5px; border-radius: 3px; flex-shrink: 0;
+  }
+  .col-type.numeric { background: rgba(99,102,241,0.2); color: var(--accent3); }
+  .col-type.categorical { background: rgba(245,158,11,0.2); color: var(--gold); }
+  .col-type.datetime { background: rgba(16,185,129,0.2); color: var(--green); }
+  .col-name { color: var(--text); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .col-missing { font-size: 10px; color: var(--text2); }
+
+  /* ── Main Content ── */
+  .main-content {
+    display: flex; flex-direction: column;
+    overflow-y: auto;
+  }
+
+  /* ── Tab Bar ── */
+  .tab-bar {
+    display: flex; gap: 0;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    padding: 0 24px;
+    position: sticky; top: 0; z-index: 10;
+  }
+  .tab {
+    padding: 14px 20px; cursor: pointer;
+    font-size: 13px; font-weight: 500; color: var(--text2);
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s; white-space: nowrap;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active {
+    color: var(--accent2);
+    border-bottom-color: var(--accent);
+  }
+
+  /* ── Tab Panels ── */
+  .tab-panel { display: none; padding: 24px; flex: 1; }
+  .tab-panel.active { display: block; }
+
+  /* ── Welcome Screen ── */
+  .welcome {
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: center; min-height: 60vh;
+    text-align: center; padding: 40px;
+  }
+  .welcome-icon { font-size: 64px; margin-bottom: 20px; }
+  .welcome-title {
+    font-family: 'Syne', sans-serif; font-size: 32px; font-weight: 700;
+    margin-bottom: 12px;
+    background: linear-gradient(135deg, var(--text), var(--accent2));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .welcome-sub { color: var(--text2); font-size: 15px; max-width: 480px; line-height: 1.6; }
+  .feature-pills {
+    display: flex; flex-wrap: wrap; gap: 8px; justify-content: center;
+    margin-top: 24px;
+  }
+  .feature-pill {
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text2); padding: 6px 14px; border-radius: 20px; font-size: 12px;
+  }
+
+  /* ── Chart Builder ── */
+  .chart-builder {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 20px; margin-bottom: 20px;
+  }
+  .builder-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 12px; margin-bottom: 16px;
+  }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-label { font-size: 11px; color: var(--text2); font-weight: 500; }
+  .form-select, .form-input {
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text); padding: 8px 12px; border-radius: var(--radius2);
+    font-size: 13px; font-family: 'Inter', sans-serif;
+    outline: none; transition: border-color 0.2s; appearance: none;
+  }
+  .form-select:focus, .form-input:focus { border-color: var(--accent); }
+  .form-select option { background: var(--surface2); }
+
+  .btn {
+    padding: 9px 20px; border-radius: var(--radius2);
+    font-size: 13px; font-weight: 500; cursor: pointer;
+    border: none; transition: all 0.2s; font-family: 'Inter', sans-serif;
+  }
+  .btn-primary {
+    background: var(--accent); color: white;
+  }
+  .btn-primary:hover { background: var(--accent2); transform: translateY(-1px); }
+  .btn-secondary {
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text2);
+  }
+  .btn-secondary:hover { border-color: var(--accent); color: var(--text); }
+  .btn-sm { padding: 5px 12px; font-size: 12px; }
+
+  /* ── Charts Grid ── */
+  .charts-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(500px, 1fr));
+    gap: 20px;
+  }
+  .chart-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 20px;
+    position: relative;
+  }
+  .chart-card-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 16px;
+  }
+  .chart-card-title {
+    font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 600;
+  }
+  .chart-close {
+    background: none; border: none; color: var(--text2);
+    cursor: pointer; font-size: 18px; line-height: 1; padding: 0 4px;
+  }
+  .chart-close:hover { color: var(--red); }
+  .chart-wrap { position: relative; height: 280px; }
+
+  /* ── Suggestions ── */
+  .suggestions-row {
+    display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px;
+  }
+  .suggestion-chip {
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text2); padding: 6px 14px; border-radius: 20px;
+    font-size: 12px; cursor: pointer; transition: all 0.2s;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .suggestion-chip:hover {
+    border-color: var(--accent); color: var(--accent3);
+    background: rgba(99,102,241,0.1);
+  }
+  .suggestion-chip .chip-icon { font-size: 14px; }
+
+  /* ── Data Table ── */
+  .table-controls {
+    display: flex; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; align-items: center;
+  }
+  .search-input {
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text); padding: 8px 12px 8px 36px; border-radius: var(--radius2);
+    font-size: 13px; width: 220px; outline: none; transition: border-color 0.2s;
+    font-family: 'Inter', sans-serif;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%236666aa'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z'/%3E%3C/svg%3E");
+    background-size: 16px; background-position: 10px center; background-repeat: no-repeat;
+  }
+  .search-input:focus { border-color: var(--accent); }
+
+  .table-wrap { overflow-x: auto; border-radius: var(--radius2); border: 1px solid var(--border); }
+  table { width: 100%; border-collapse: collapse; }
+  thead { background: var(--surface2); position: sticky; top: 0; }
+  th {
+    padding: 10px 14px; text-align: left;
+    font-size: 11px; font-weight: 600; color: var(--text2);
+    font-family: 'DM Mono', monospace; letter-spacing: 0.5px;
+    border-bottom: 1px solid var(--border); white-space: nowrap;
+    cursor: pointer; user-select: none;
+  }
+  th:hover { color: var(--accent2); }
+  th .sort-icon { margin-left: 4px; opacity: 0.4; }
+  th.sorted .sort-icon { opacity: 1; color: var(--accent); }
+  td {
+    padding: 9px 14px;
+    font-size: 12px; color: var(--text); border-bottom: 1px solid var(--border);
+    font-family: 'DM Mono', monospace; white-space: nowrap;
+    max-width: 200px; overflow: hidden; text-overflow: ellipsis;
+  }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(255,255,255,0.02); }
+
+  .pagination {
+    display: flex; align-items: center; gap: 8px;
+    margin-top: 16px; justify-content: center;
+  }
+  .page-btn {
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text2); padding: 5px 12px; border-radius: var(--radius2);
+    cursor: pointer; font-size: 12px; transition: all 0.2s;
+  }
+  .page-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent2); }
+  .page-btn:disabled { opacity: 0.4; cursor: default; }
+  .page-btn.active { background: var(--accent); color: white; border-color: var(--accent); }
+  .page-info { font-size: 12px; color: var(--text2); }
+
+  /* ── Compare Panel ── */
+  .compare-builder {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 20px; margin-bottom: 20px;
+  }
+  .compare-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 12px; margin-bottom: 16px;
+  }
+
+  .compare-results {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px;
+  }
+  .compare-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 20px;
+  }
+  .compare-card-label {
+    font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 600;
+    margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--border);
+  }
+  .compare-card:first-child .compare-card-label { color: #6366f1; }
+  .compare-card:last-child .compare-card-label { color: #f59e0b; }
+  .metric-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 5px 0; border-bottom: 1px solid var(--border);
+  }
+  .metric-row:last-child { border-bottom: none; }
+  .metric-key { font-size: 11px; color: var(--text2); }
+  .metric-val { font-family: 'DM Mono', monospace; font-size: 13px; font-weight: 500; }
+
+  /* ── Stats Panel ── */
+  .stats-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 16px;
+  }
+  .stats-col-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 16px;
+  }
+  .stats-col-header {
+    display: flex; align-items: center; gap: 8px; margin-bottom: 12px;
+  }
+  .stats-col-name {
+    font-family: 'Syne', sans-serif; font-weight: 600; font-size: 14px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .missing-bar {
+    height: 4px; background: var(--surface3); border-radius: 2px; margin-bottom: 12px;
+  }
+  .missing-fill {
+    height: 100%; border-radius: 2px; background: var(--red);
+  }
+  .metric-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .metric-mini { background: var(--surface2); border-radius: 6px; padding: 8px; }
+  .metric-mini-val { font-family: 'DM Mono', monospace; font-size: 13px; font-weight: 500; }
+  .metric-mini-lbl { font-size: 10px; color: var(--text2); margin-top: 2px; }
+  .top-vals { margin-top: 10px; }
+  .top-val-item {
+    display: flex; align-items: center; gap: 8px; padding: 3px 0;
+    font-size: 11px;
+  }
+  .top-val-bar {
+    height: 4px; background: var(--accent); border-radius: 2px; flex-shrink: 0;
+  }
+  .top-val-text { color: var(--text2); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .top-val-count { color: var(--text2); font-family: 'DM Mono', monospace; font-size: 10px; }
+
+  /* ── Heatmap ── */
+  .heatmap-wrap { overflow-x: auto; }
+  #heatmapCanvas { display: block; margin: 0 auto; }
+
+  /* ── Loader ── */
+  .loader {
+    display: none; position: fixed; inset: 0; z-index: 1000;
+    background: rgba(10,10,15,0.8); backdrop-filter: blur(4px);
+    align-items: center; justify-content: center; flex-direction: column; gap: 16px;
+  }
+  .loader.active { display: flex; }
+  .loader-spinner {
+    width: 40px; height: 40px; border-radius: 50%;
+    border: 3px solid var(--border2);
+    border-top-color: var(--accent);
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loader-text { font-size: 13px; color: var(--text2); }
+
+  /* ── Toast ── */
+  .toast-container { position: fixed; bottom: 24px; right: 24px; z-index: 200; display: flex; flex-direction: column; gap: 8px; }
+  .toast {
+    background: var(--surface2); border: 1px solid var(--border);
+    padding: 12px 16px; border-radius: var(--radius2);
+    font-size: 13px; min-width: 240px;
+    animation: slideIn 0.3s ease;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+  }
+  .toast.error { border-color: var(--red); }
+  .toast.success { border-color: var(--green); }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }
+
+  /* ── Correlation heatmap ── */
+  .corr-grid { display: inline-grid; gap: 2px; }
+  .corr-cell {
+    width: 40px; height: 40px; display: flex; align-items: center; justify-content: center;
+    border-radius: 4px; font-size: 9px; font-family: 'DM Mono', monospace;
+    transition: transform 0.15s;
+  }
+  .corr-cell:hover { transform: scale(1.1); z-index: 1; }
+  .corr-label { font-size: 10px; color: var(--text2); font-family: 'DM Mono', monospace; text-align: right; padding-right: 4px; max-width: 80px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* ── Responsive ── */
+  @media (max-width: 900px) {
+    .app-layout { grid-template-columns: 1fr; }
+    .sidebar { max-height: 320px; }
+    .charts-grid { grid-template-columns: 1fr; }
+    .compare-results { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">Datalytics <span>/ Data Explorer</span></div>
+  <div class="spacer"></div>
+  <div class="nav-pill" id="navStatus">No data loaded</div>
+</nav>
+
+<div class="app-layout">
+
+  <!-- ── Sidebar ── -->
+  <aside class="sidebar">
+    <!-- Upload -->
+    <div class="sidebar-section">
+      <div class="section-label">📁 Upload Data</div>
+      <div class="upload-zone" id="uploadZone">
+        <input type="file" id="fileInput" accept=".csv,.xlsx,.xls,.xlsm,.json,.txt,.tsv,.dat,.log">
+        <div class="upload-icon">⬆️</div>
+        <div class="upload-title">Drop your file here</div>
+        <div class="upload-sub">or click to browse</div>
+        <div class="upload-formats">
+          <span class="fmt-badge">CSV</span>
+          <span class="fmt-badge">XLSX</span>
+          <span class="fmt-badge">XLS</span>
+          <span class="fmt-badge">JSON</span>
+          <span class="fmt-badge">TXT</span>
+          <span class="fmt-badge">TSV</span>
+        </div>
+      </div>
+      <div class="progress-bar" id="progressBar"><div class="progress-fill" id="progressFill"></div></div>
+      <div class="file-info" id="fileInfo">
+        <div class="file-name" id="fileName"></div>
+        <div class="file-meta" id="fileMeta"></div>
+      </div>
+    </div>
+
+    <!-- Dataset Stats -->
+    <div class="sidebar-section" id="datasetStats" style="display:none">
+      <div class="section-label">📊 Dataset Overview</div>
+      <div class="stat-grid">
+        <div class="stat-card"><div class="stat-val" id="statRows">—</div><div class="stat-lbl">Rows</div></div>
+        <div class="stat-card"><div class="stat-val" id="statCols">—</div><div class="stat-lbl">Columns</div></div>
+        <div class="stat-card"><div class="stat-val" id="statMissing">—</div><div class="stat-lbl">Missing %</div></div>
+        <div class="stat-card"><div class="stat-val" id="statNumeric">—</div><div class="stat-lbl">Numeric Cols</div></div>
+      </div>
+    </div>
+
+    <!-- Columns -->
+    <div class="sidebar-section" id="columnsList" style="display:none">
+      <div class="section-label">🗂 Columns</div>
+      <div class="col-list" id="colList"></div>
+    </div>
+  </aside>
+
+  <!-- ── Main ── -->
+  <main class="main-content">
+
+    <!-- Tab Bar -->
+    <div class="tab-bar" id="tabBar" style="display:none">
+      <div class="tab active" data-tab="overview">Overview</div>
+      <div class="tab" data-tab="charts">Charts</div>
+      <div class="tab" data-tab="table">Data Table</div>
+      <div class="tab" data-tab="compare">Compare</div>
+      <div class="tab" data-tab="statistics">Statistics</div>
+    </div>
+
+    <!-- Welcome -->
+    <div class="tab-panel active" id="panel-welcome">
+      <div class="welcome">
+        <div class="welcome-icon">🔬</div>
+        <div class="welcome-title">Intelligent Data Explorer</div>
+        <div class="welcome-sub">Upload any data file and instantly get statistical insights, interactive charts, and powerful comparison tools — designed for clarity.</div>
+        <div class="feature-pills">
+          <span class="feature-pill">📈 Auto Charts</span>
+          <span class="feature-pill">🔍 Smart Filters</span>
+          <span class="feature-pill">⚖️ Comparisons</span>
+          <span class="feature-pill">📋 Statistics</span>
+          <span class="feature-pill">🔗 Correlation</span>
+          <span class="feature-pill">📦 Any Format</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Overview -->
+    <div class="tab-panel" id="panel-overview">
+      <div id="suggestionsArea" style="margin-bottom:20px;">
+        <div class="section-label" style="margin-bottom:12px;">✨ Suggested Charts</div>
+        <div class="suggestions-row" id="suggestionChips"></div>
+      </div>
+      <div id="overviewCharts" class="charts-grid"></div>
+    </div>
+
+    <!-- Charts -->
+    <div class="tab-panel" id="panel-charts">
+      <div class="chart-builder">
+        <div class="section-label" style="margin-bottom:14px;">🛠 Chart Builder</div>
+        <div class="builder-grid">
+          <div class="form-group">
+            <label class="form-label">Chart Type</label>
+            <select class="form-select" id="cbChartType">
+              <option value="bar">Bar Chart</option>
+              <option value="line">Line Chart</option>
+              <option value="scatter">Scatter Plot</option>
+              <option value="histogram">Histogram</option>
+              <option value="pie">Pie / Donut</option>
+              <option value="correlation">Correlation Heatmap</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">X Axis / Category</label>
+            <select class="form-select" id="cbXCol"></select>
+          </div>
+          <div class="form-group" id="cbYGroup">
+            <label class="form-label">Y Axis / Value</label>
+            <select class="form-select" id="cbYCol"><option value="">— none —</option></select>
+          </div>
+          <div class="form-group" id="cbGroupGroup">
+            <label class="form-label">Group By</label>
+            <select class="form-select" id="cbGroupCol"><option value="">— none —</option></select>
+          </div>
+          <div class="form-group" id="cbAggGroup">
+            <label class="form-label">Aggregation</label>
+            <select class="form-select" id="cbAggFunc">
+              <option value="mean">Mean</option>
+              <option value="sum">Sum</option>
+              <option value="count">Count</option>
+              <option value="max">Max</option>
+              <option value="min">Min</option>
+              <option value="median">Median</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="buildChart()">Generate Chart</button>
+      </div>
+      <div class="charts-grid" id="customCharts"></div>
+    </div>
+
+    <!-- Table -->
+    <div class="tab-panel" id="panel-table">
+      <div class="table-controls">
+        <input type="text" class="search-input" id="tableSearch" placeholder="Search all columns..." oninput="debounceSearch()">
+        <select class="form-select" id="pageSizeSelect" onchange="loadTable(1)" style="width:120px">
+          <option value="20">20 / page</option>
+          <option value="50">50 / page</option>
+          <option value="100">100 / page</option>
+        </select>
+        <div class="spacer" style="flex:1"></div>
+        <span class="page-info" id="tableInfo"></span>
+      </div>
+      <div class="table-wrap">
+        <table id="dataTable">
+          <thead id="tableHead"></thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+      <div class="pagination" id="pagination"></div>
+    </div>
+
+    <!-- Compare -->
+    <div class="tab-panel" id="panel-compare">
+      <div class="compare-builder">
+        <div class="section-label" style="margin-bottom:14px;">⚖️ Compare Two Groups</div>
+        <div class="compare-grid">
+          <div class="form-group">
+            <label class="form-label">Compare Column</label>
+            <select class="form-select" id="cmpCompareCol" onchange="loadCompareValues()"></select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Item A</label>
+            <select class="form-select" id="cmpItemA"></select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Item B</label>
+            <select class="form-select" id="cmpItemB"></select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Value Column</label>
+            <select class="form-select" id="cmpValueCol"></select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Filter Column (optional)</label>
+            <select class="form-select" id="cmpFilterCol">
+              <option value="">— no filter —</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Filter Min</label>
+            <input type="text" class="form-input" id="cmpFilterMin" placeholder="e.g. 2002">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Filter Max</label>
+            <input type="text" class="form-input" id="cmpFilterMax" placeholder="e.g. 2026">
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="runCompare()">Run Comparison</button>
+      </div>
+
+      <div id="compareResults" style="display:none">
+        <div class="compare-results" id="compareCards"></div>
+        <div class="chart-card">
+          <div class="chart-card-header">
+            <div class="chart-card-title" id="compareChartTitle">Comparison Chart</div>
+          </div>
+          <div class="chart-wrap"><canvas id="compareChart"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Statistics -->
+    <div class="tab-panel" id="panel-statistics">
+      <div class="stats-grid" id="statsGrid"></div>
+    </div>
+
+  </main>
+</div>
+
+<!-- Loader -->
+<div class="loader" id="loader">
+  <div class="loader-spinner"></div>
+  <div class="loader-text" id="loaderText">Processing…</div>
+</div>
+
+<!-- Toasts -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+// ── State ──────────────────────────────────────────────────────────────────
+let state = {
+  sessionKey: null,
+  columns: null,
+  stats: null,
+  currentPage: 1,
+  sortCol: null,
+  sortDir: 'asc',
+  searchTimer: null,
+  chartInstances: {},
+  compareChartInstance: null,
+};
+
+// ── CSRF ───────────────────────────────────────────────────────────────────
+function getCookie(name) {
+  let v = document.cookie.match('(^|;) ?' + name + '=([^;]*)(;|$)');
+  return v ? v[2] : null;
+}
+const CSRF = getCookie('csrftoken') || '';
+
+// ── API ────────────────────────────────────────────────────────────────────
+async function api(url, options = {}) {
+  const r = await fetch(url, {
+    headers: {'X-CSRFToken': CSRF, 'Content-Type': 'application/json', ...options.headers},
+    ...options,
+  });
+  return r.json();
+}
+
+// ── Upload ─────────────────────────────────────────────────────────────────
+const uploadZone = document.getElementById('uploadZone');
+const fileInput = document.getElementById('fileInput');
+
+uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('drag-over'); });
+uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('drag-over'));
+uploadZone.addEventListener('drop', e => {
+  e.preventDefault(); uploadZone.classList.remove('drag-over');
+  const file = e.dataTransfer.files[0];
+  if (file) processFile(file);
+});
+fileInput.addEventListener('change', () => { if (fileInput.files[0]) processFile(fileInput.files[0]); });
+
+async function processFile(file) {
+  showLoader('Parsing and analyzing your data…');
+  document.getElementById('progressBar').style.display = 'block';
+  animateProgress();
+  
+  const fd = new FormData();
+  fd.append('file', file);
+  
+  try {
+    const r = await fetch('/upload/', {
+      method: 'POST',
+      headers: {'X-CSRFToken': CSRF},
+      body: fd,
+    });
+    const data = await r.json();
+    
+    if (!data.success) {
+      toast(data.error || 'Upload failed', 'error');
+      hideLoader();
+      return;
+    }
+    
+    state.sessionKey = data.session_key;
+    state.columns = data.columns;
+    state.stats = data.stats;
+    
+    updateUI(data);
+    toast(`✅ Loaded "${file.name}" — ${data.stats.shape.rows.toLocaleString()} rows × ${data.stats.shape.cols} cols`, 'success');
+  } catch (e) {
+    toast('Network error: ' + e.message, 'error');
+  } finally {
+    hideLoader();
+    document.getElementById('progressBar').style.display = 'none';
+  }
+}
+
+function animateProgress() {
+  let p = 0;
+  const fill = document.getElementById('progressFill');
+  const iv = setInterval(() => {
+    p = Math.min(p + Math.random() * 15, 90);
+    fill.style.width = p + '%';
+    if (p >= 90) clearInterval(iv);
+  }, 200);
+}
+
+// ── UI Update ──────────────────────────────────────────────────────────────
+function updateUI(data) {
+  const stats = data.stats;
+  
+  // File info
+  document.getElementById('fileInfo').classList.add('active');
+  document.getElementById('fileName').textContent = data.filename;
+  document.getElementById('fileMeta').textContent = `${stats.shape.rows.toLocaleString()} rows · ${stats.shape.cols} columns`;
+  
+  // Nav status
+  document.getElementById('navStatus').textContent = `${stats.shape.rows.toLocaleString()} × ${stats.shape.cols}`;
+  
+  // Dataset stats sidebar
+  document.getElementById('datasetStats').style.display = 'block';
+  document.getElementById('statRows').textContent = stats.shape.rows.toLocaleString();
+  document.getElementById('statCols').textContent = stats.shape.cols;
+  document.getElementById('statMissing').textContent = stats.missing_pct + '%';
+  document.getElementById('statNumeric').textContent = data.columns.numeric.length;
+  
+  // Column list
+  document.getElementById('columnsList').style.display = 'block';
+  renderColumnList(stats.columns);
+  
+  // Tabs
+  document.getElementById('tabBar').style.display = 'flex';
+  
+  // Populate form selects
+  populateSelects(data.columns);
+  
+  // Overview suggestions
+  renderSuggestions(data.suggestions, data.columns);
+  
+  // Stats panel
+  renderStatsPanel(stats.columns);
+  
+  // Switch to overview
+  switchTab('overview');
+  
+  // Load table
+  loadTable(1);
+}
+
+function renderColumnList(cols) {
+  const el = document.getElementById('colList');
+  el.innerHTML = cols.map(c => `
+    <div class="col-item">
+      <span class="col-type ${c.type}">${c.type === 'numeric' ? 'num' : c.type === 'datetime' ? 'dt' : 'cat'}</span>
+      <span class="col-name" title="${escHtml(c.name)}">${escHtml(c.name)}</span>
+      ${c.missing > 0 ? `<span class="col-missing">${c.missing_pct}%</span>` : ''}
+    </div>
+  `).join('');
+}
+
+function populateSelects(cols) {
+  const all = cols.all, num = cols.numeric, cat = cols.categorical;
+  
+  // Chart builder
+  fillSelect('cbXCol', all, '');
+  fillSelect('cbYCol', num, '— none —');
+  fillSelect('cbGroupCol', cat, '— none —');
+  
+  // Compare
+  fillSelect('cmpCompareCol', cat.length ? cat : all, '');
+  fillSelect('cmpValueCol', num, '');
+  fillSelect('cmpFilterCol', all, '— no filter —', true);
+  
+  // Trigger compare values load
+  if (document.getElementById('cmpCompareCol').value) loadCompareValues();
+}
+
+function fillSelect(id, arr, emptyLabel, addEmpty = false) {
+  const el = document.getElementById(id);
+  el.innerHTML = '';
+  if (emptyLabel !== undefined && (addEmpty || emptyLabel === '— none —')) {
+    el.innerHTML = `<option value="">${escHtml(emptyLabel)}</option>`;
+  }
+  arr.forEach(v => {
+    const o = document.createElement('option');
+    o.value = v; o.textContent = v;
+    el.appendChild(o);
+  });
+}
+
+// ── Tabs ───────────────────────────────────────────────────────────────────
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => switchTab(tab.dataset.tab));
+});
+
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+  document.querySelectorAll('.tab-panel').forEach(p => {
+    p.classList.remove('active');
+    if (p.id === 'panel-' + name) p.classList.add('active');
+  });
+  document.getElementById('panel-welcome').classList.remove('active');
+}
+
+// ── Suggestions / Overview ─────────────────────────────────────────────────
+function renderSuggestions(suggestions, columns) {
+  const icons = { scatter:'🔵', correlation:'🔥', histogram:'📊', bar:'📊', pie:'🥧', line:'📈' };
+  const chips = document.getElementById('suggestionChips');
+  chips.innerHTML = suggestions.map((s, i) => `
+    <div class="suggestion-chip" onclick="loadSuggestion(${i})">
+      <span class="chip-icon">${icons[s.type] || '📊'}</span>
+      ${escHtml(s.title)}
+    </div>
+  `).join('');
+  
+  window._suggestions = suggestions;
+  
+  // Auto-render first 2 suggestions
+  const overviewCharts = document.getElementById('overviewCharts');
+  overviewCharts.innerHTML = '';
+  suggestions.slice(0, 4).forEach((s, i) => addChartFromSuggestion(s, 'overviewCharts', 'ov_' + i));
+}
+
+async function loadSuggestion(idx) {
+  const s = window._suggestions[idx];
+  addChartFromSuggestion(s, 'overviewCharts', 'ov_' + idx + '_' + Date.now());
+}
+
+async function addChartFromSuggestion(s, containerId, chartId) {
+  const container = document.getElementById(containerId);
+  const payload = {
+    session_key: state.sessionKey,
+    chart_type: s.type,
+    x_col: s.x || state.columns?.numeric[0] || state.columns?.all[0],
+    y_col: s.y,
+    group_col: s.group,
+    agg_func: 'mean',
+  };
+  if (s.type === 'correlation') payload.x_col = state.columns?.numeric[0];
+  
+  const data = await api('/api/chart/', { method: 'POST', body: JSON.stringify(payload) });
+  if (!data.success) return;
+  
+  renderChartCard(container, chartId, s.title, data.chart_data);
+}
+
+// ── Chart Builder ──────────────────────────────────────────────────────────
+async function buildChart() {
+  const payload = {
+    session_key: state.sessionKey,
+    chart_type: document.getElementById('cbChartType').value,
+    x_col: document.getElementById('cbXCol').value,
+    y_col: document.getElementById('cbYCol').value || undefined,
+    group_col: document.getElementById('cbGroupCol').value || undefined,
+    agg_func: document.getElementById('cbAggFunc').value,
+  };
+  
+  showLoader('Building chart…');
+  const data = await api('/api/chart/', { method: 'POST', body: JSON.stringify(payload) });
+  hideLoader();
+  
+  if (!data.success) { toast(data.error, 'error'); return; }
+  
+  const title = `${payload.chart_type.charAt(0).toUpperCase() + payload.chart_type.slice(1)}: ${payload.x_col}${payload.y_col ? ' × ' + payload.y_col : ''}`;
+  renderChartCard(document.getElementById('customCharts'), 'cc_' + Date.now(), title, data.chart_data);
+}
+
+function renderChartCard(container, chartId, title, chartData) {
+  const card = document.createElement('div');
+  card.className = 'chart-card'; card.id = 'card_' + chartId;
+  
+  if (chartData.type === 'heatmap') {
+    card.innerHTML = `
+      <div class="chart-card-header">
+        <div class="chart-card-title">${escHtml(title)}</div>
+        <button class="chart-close" onclick="document.getElementById('card_${chartId}').remove()">×</button>
+      </div>
+      <div class="heatmap-wrap" id="heatmap_${chartId}"></div>
+    `;
+    container.appendChild(card);
+    renderCorrelationHeatmap('heatmap_' + chartId, chartData);
+    return;
+  }
+  
+  if (chartData.type === 'boxplot') {
+    card.innerHTML = `
+      <div class="chart-card-header">
+        <div class="chart-card-title">${escHtml(title)}</div>
+        <button class="chart-close" onclick="document.getElementById('card_${chartId}').remove()">×</button>
+      </div>
+      <div id="box_${chartId}"></div>
+    `;
+    container.appendChild(card);
+    renderBoxplotTable('box_' + chartId, chartData.data);
+    return;
+  }
+  
+  card.innerHTML = `
+    <div class="chart-card-header">
+      <div class="chart-card-title">${escHtml(title)}</div>
+      <button class="chart-close" onclick="destroyChart('${chartId}'); document.getElementById('card_${chartId}').remove()">×</button>
+    </div>
+    <div class="chart-wrap"><canvas id="chart_${chartId}"></canvas></div>
+  `;
+  container.appendChild(card);
+  
+  const ctx = document.getElementById('chart_' + chartId).getContext('2d');
+  const cfg = buildChartConfig(chartData);
+  
+  if (state.chartInstances[chartId]) state.chartInstances[chartId].destroy();
+  state.chartInstances[chartId] = new Chart(ctx, cfg);
+}
+
+function buildChartConfig(chartData) {
+  const base = {
+    type: chartData.type,
+    data: { labels: chartData.labels, datasets: chartData.datasets },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { labels: { color: '#9999b0', font: { family: 'Inter', size: 11 } } },
+        ...(chartData.options?.plugins || {}),
+      },
+      scales: chartData.type !== 'doughnut' && chartData.type !== 'pie' ? {
+        x: { ticks: { color: '#9999b0', font: { size: 10 } }, grid: { color: '#2a2a38' } },
+        y: { ticks: { color: '#9999b0', font: { size: 10 } }, grid: { color: '#2a2a38' } },
+      } : {},
+    },
+  };
+  return base;
+}
+
+function destroyChart(id) {
+  if (state.chartInstances[id]) { state.chartInstances[id].destroy(); delete state.chartInstances[id]; }
+}
+
+function renderCorrelationHeatmap(containerId, chartData) {
+  const el = document.getElementById(containerId);
+  const labels = chartData.labels;
+  const n = labels.length;
+  const dataMap = {};
+  chartData.data.forEach(d => { dataMap[`${d.y},${d.x}`] = d.v; });
+  
+  const cellSize = Math.max(28, Math.min(44, 300 / n));
+  
+  let html = `<div style="display:flex; gap:4px; padding:8px; overflow-x:auto;">`;
+  html += `<div style="display:flex; flex-direction:column; gap:2px; margin-top:${cellSize+2}px;">`;
+  labels.forEach(l => {
+    html += `<div class="corr-label" style="height:${cellSize}px;line-height:${cellSize}px;width:80px;">${escHtml(l)}</div>`;
+  });
+  html += `</div><div>`;
+  html += `<div style="display:flex; gap:2px; margin-bottom:2px;">`;
+  labels.forEach(l => {
+    html += `<div style="width:${cellSize}px;text-align:center;font-size:9px;color:#9999b0;font-family:'DM Mono';transform:rotate(-45deg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:${cellSize}px;">${escHtml(l)}</div>`;
+  });
+  html += `</div>`;
+  for (let i = 0; i < n; i++) {
+    html += `<div style="display:flex;gap:2px;margin-bottom:2px;">`;
+    for (let j = 0; j < n; j++) {
+      const v = dataMap[`${i},${j}`] ?? 0;
+      const [r, g, b] = corrColor(v);
+      html += `<div class="corr-cell" title="${labels[i]} × ${labels[j]}: ${v}" style="width:${cellSize}px;height:${cellSize}px;background:rgb(${r},${g},${b});font-size:${Math.max(8, cellSize/5)}px;color:${Math.abs(v) > 0.5 ? '#fff' : '#aaa'};">${v.toFixed(1)}</div>`;
+    }
+    html += `</div>`;
+  }
+  html += `</div></div>`;
+  el.innerHTML = html;
+}
+
+function corrColor(v) {
+  // -1 = red, 0 = dark, +1 = indigo
+  if (v > 0) return [Math.round(99 + (99-99)*v), Math.round(102 + (102-102)*v), Math.round(241)].map(x => Math.round(x));
+  const t = Math.abs(v);
+  return [Math.round(239 * t + 31 * (1-t)), Math.round(68 * t + 31 * (1-t)), Math.round(68 * t + 42 * (1-t))];
+}
+
+function renderBoxplotTable(containerId, data) {
+  const el = document.getElementById(containerId);
+  if (!data || !data.length) { el.innerHTML = '<p style="color:var(--text2);font-size:13px;">Not enough data for box plot.</p>'; return; }
+  
+  let html = `<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:12px;font-family:'DM Mono',monospace;">
+    <thead><tr>
+      ${['Group','Min','Q1','Median','Q3','Max'].map(h => `<th style="padding:8px;text-align:left;border-bottom:1px solid var(--border);color:var(--text2);">${h}</th>`).join('')}
+    </tr></thead><tbody>`;
+  
+  data.forEach((d, i) => {
+    html += `<tr style="background:${i%2?'var(--surface2)':'transparent'}">
+      <td style="padding:6px 8px;color:var(--accent2);">${escHtml(d.label)}</td>
+      <td style="padding:6px 8px;">${fmt(d.min)}</td>
+      <td style="padding:6px 8px;">${fmt(d.q1)}</td>
+      <td style="padding:6px 8px;font-weight:600;color:var(--green);">${fmt(d.median)}</td>
+      <td style="padding:6px 8px;">${fmt(d.q3)}</td>
+      <td style="padding:6px 8px;">${fmt(d.max)}</td>
+    </tr>`;
+  });
+  
+  html += `</tbody></table></div>`;
+  el.innerHTML = html;
+}
+
+// ── Table ──────────────────────────────────────────────────────────────────
+async function loadTable(page) {
+  if (!state.sessionKey) return;
+  state.currentPage = page;
+  const search = document.getElementById('tableSearch').value;
+  const pageSize = document.getElementById('pageSizeSelect').value;
+  
+  let url = `/api/table/?session_key=${state.sessionKey}&page=${page}&page_size=${pageSize}&sort_dir=${state.sortDir}`;
+  if (search) url += `&search=${encodeURIComponent(search)}`;
+  if (state.sortCol) url += `&sort_col=${encodeURIComponent(state.sortCol)}`;
+  
+  const data = await api(url);
+  if (data.error) { toast(data.error, 'error'); return; }
+  
+  renderTable(data);
+}
+
+function renderTable(data) {
+  const head = document.getElementById('tableHead');
+  const body = document.getElementById('tableBody');
+  
+  head.innerHTML = '<tr>' + data.columns.map(col => {
+    const sorted = col === state.sortCol;
+    const icon = sorted ? (state.sortDir === 'asc' ? '▲' : '▼') : '⇅';
+    return `<th class="${sorted ? 'sorted' : ''}" onclick="sortBy('${escHtml(col)}')">${escHtml(col)} <span class="sort-icon">${icon}</span></th>`;
+  }).join('') + '</tr>';
+  
+  body.innerHTML = data.rows.map(row => {
+    return '<tr>' + data.columns.map(col => {
+      const v = row[col];
+      const display = v === null || v === '' ? '<span style="color:var(--border2)">—</span>' : escHtml(String(v));
+      return `<td title="${typeof v === 'string' ? escHtml(v) : v}">${display}</td>`;
+    }).join('') + '</tr>';
+  }).join('');
+  
+  document.getElementById('tableInfo').textContent = `${((data.page-1)*data.page_size+1).toLocaleString()}–${Math.min(data.page*data.page_size, data.total).toLocaleString()} of ${data.total.toLocaleString()}`;
+  
+  renderPagination(data);
+}
+
+function renderPagination(data) {
+  const el = document.getElementById('pagination');
+  const { page, total_pages } = data;
+  
+  let html = `<button class="page-btn" ${page <= 1 ? 'disabled' : ''} onclick="loadTable(${page-1})">← Prev</button>`;
+  
+  const pages = [];
+  if (total_pages <= 7) {
+    for (let i = 1; i <= total_pages; i++) pages.push(i);
+  } else {
+    pages.push(1);
+    if (page > 3) pages.push('…');
+    for (let i = Math.max(2, page-1); i <= Math.min(total_pages-1, page+1); i++) pages.push(i);
+    if (page < total_pages - 2) pages.push('…');
+    pages.push(total_pages);
+  }
+  
+  pages.forEach(p => {
+    if (p === '…') html += `<span style="padding:0 4px;color:var(--text2);">…</span>`;
+    else html += `<button class="page-btn ${p === page ? 'active' : ''}" onclick="loadTable(${p})">${p}</button>`;
+  });
+  
+  html += `<button class="page-btn" ${page >= total_pages ? 'disabled' : ''} onclick="loadTable(${page+1})">Next →</button>`;
+  el.innerHTML = html;
+}
+
+function sortBy(col) {
+  if (state.sortCol === col) state.sortDir = state.sortDir === 'asc' ? 'desc' : 'asc';
+  else { state.sortCol = col; state.sortDir = 'asc'; }
+  loadTable(1);
+}
+
+function debounceSearch() {
+  clearTimeout(state.searchTimer);
+  state.searchTimer = setTimeout(() => loadTable(1), 400);
+}
+
+// ── Compare ────────────────────────────────────────────────────────────────
+async function loadCompareValues() {
+  const col = document.getElementById('cmpCompareCol').value;
+  if (!col || !state.sessionKey) return;
+  
+  const data = await api(`/api/column-values/?session_key=${state.sessionKey}&col=${encodeURIComponent(col)}`);
+  if (!data.values) return;
+  
+  fillSelect('cmpItemA', data.values, '');
+  fillSelect('cmpItemB', data.values, '');
+  if (data.values.length > 1) document.getElementById('cmpItemB').selectedIndex = 1;
+}
+
+async function runCompare() {
+  const payload = {
+    session_key: state.sessionKey,
+    compare_col: document.getElementById('cmpCompareCol').value,
+    value_col: document.getElementById('cmpValueCol').value,
+    item_a: document.getElementById('cmpItemA').value,
+    item_b: document.getElementById('cmpItemB').value,
+    filter_col: document.getElementById('cmpFilterCol').value || undefined,
+    filter_min: document.getElementById('cmpFilterMin').value || undefined,
+    filter_max: document.getElementById('cmpFilterMax').value || undefined,
+  };
+  
+  if (!payload.compare_col || !payload.value_col || !payload.item_a || !payload.item_b) {
+    toast('Please fill in all required fields', 'error'); return;
+  }
+  
+  showLoader('Running comparison…');
+  const data = await api('/api/compare/', { method: 'POST', body: JSON.stringify(payload) });
+  hideLoader();
+  
+  if (!data.success) { toast(data.error, 'error'); return; }
+  
+  renderCompareResults(payload, data.result);
+}
+
+function renderCompareResults(payload, result) {
+  document.getElementById('compareResults').style.display = 'block';
+  
+  const cards = document.getElementById('compareCards');
+  const metrics = ['count', 'mean', 'sum', 'min', 'max', 'std'];
+  const metricLabels = { count: 'Count', mean: 'Mean', sum: 'Sum', min: 'Min', max: 'Max', std: 'Std Dev' };
+  
+  [payload.item_a, payload.item_b].forEach(item => {
+    const stats = result[item] || {};
+    cards.innerHTML += `
+      <div class="compare-card">
+        <div class="compare-card-label">${escHtml(item)}</div>
+        ${metrics.map(m => stats[m] !== undefined ? `
+          <div class="metric-row">
+            <span class="metric-key">${metricLabels[m]}</span>
+            <span class="metric-val">${fmt(stats[m])}</span>
+          </div>` : '').join('')}
+      </div>
+    `;
+  });
+  
+  // Chart
+  if (result.chart) {
+    document.getElementById('compareChartTitle').textContent =
+      `${payload.item_a} vs ${payload.item_b} — ${payload.value_col}${payload.filter_col ? ' by ' + payload.filter_col : ''}`;
+    
+    const ctx = document.getElementById('compareChart').getContext('2d');
+    if (state.compareChartInstance) state.compareChartInstance.destroy();
+    state.compareChartInstance = new Chart(ctx, buildChartConfig(result.chart));
+  }
+}
+
+// ── Stats Panel ────────────────────────────────────────────────────────────
+function renderStatsPanel(columns) {
+  const grid = document.getElementById('statsGrid');
+  grid.innerHTML = columns.map(c => {
+    const missingBar = `<div class="missing-bar"><div class="missing-fill" style="width:${c.missing_pct}%"></div></div>`;
+    
+    let content = '';
+    if (c.type === 'numeric') {
+      content = `
+        <div class="metric-grid">
+          ${[['Mean', c.mean], ['Median', c.median], ['Min', c.min], ['Max', c.max], ['Std Dev', c.std], ['Sum', c.sum]].map(([l, v]) => `
+            <div class="metric-mini">
+              <div class="metric-mini-val">${fmt(v)}</div>
+              <div class="metric-mini-lbl">${l}</div>
+            </div>`).join('')}
+        </div>`;
+    } else if (c.type === 'categorical' && c.top_values) {
+      const maxCount = c.top_values[0]?.count || 1;
+      content = `<div class="top-vals">${c.top_values.map(tv => `
+        <div class="top-val-item">
+          <div class="top-val-bar" style="width:${Math.round(tv.count/maxCount*80)}px"></div>
+          <span class="top-val-text">${escHtml(String(tv.value))}</span>
+          <span class="top-val-count">${tv.count}</span>
+        </div>`).join('')}</div>`;
+    } else if (c.type === 'datetime') {
+      content = `<div style="font-size:12px;color:var(--text2);">
+        <div>Min: ${c.min || '—'}</div><div>Max: ${c.max || '—'}</div>
+      </div>`;
+    }
+    
+    return `
+      <div class="stats-col-card">
+        <div class="stats-col-header">
+          <span class="col-type ${c.type}">${c.type === 'numeric' ? 'num' : c.type === 'datetime' ? 'dt' : 'cat'}</span>
+          <span class="stats-col-name" title="${escHtml(c.name)}">${escHtml(c.name)}</span>
+        </div>
+        ${missingBar}
+        <div style="font-size:10px;color:var(--text2);margin-bottom:8px;">
+          ${c.unique} unique · ${c.missing_pct}% missing
+        </div>
+        ${content}
+      </div>`;
+  }).join('');
+}
+
+// ── Utilities ──────────────────────────────────────────────────────────────
+function fmt(v) {
+  if (v === null || v === undefined) return '—';
+  if (typeof v === 'number') {
+    if (Math.abs(v) >= 1e6) return (v/1e6).toFixed(2) + 'M';
+    if (Math.abs(v) >= 1e3) return v.toLocaleString(undefined, {maximumFractionDigits: 2});
+    return v.toLocaleString(undefined, {maximumFractionDigits: 4});
+  }
+  return String(v);
+}
+
+function escHtml(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function showLoader(text = 'Processing…') {
+  document.getElementById('loaderText').textContent = text;
+  document.getElementById('loader').classList.add('active');
+}
+function hideLoader() { document.getElementById('loader').classList.remove('active'); }
+
+function toast(msg, type = '') {
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.textContent = msg;
+  document.getElementById('toastContainer').appendChild(el);
+  setTimeout(() => el.remove(), 4000);
+}
+
+// Set CSRF cookie if needed
+if (!getCookie('csrftoken')) {
+  document.cookie = 'csrftoken=' + Math.random().toString(36).slice(2) + '; path=/';
+}
+</script>
+</body>
+</html>

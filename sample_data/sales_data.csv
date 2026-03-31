@@ -1,0 +1,11 @@
+Date,Region,Product,Sales,Units,Profit,SalesRep
+2023-01-15,North,Laptop,45000,15,9000,Alice
+2023-01-20,South,Phone,22000,22,4400,Bob
+2023-02-10,East,Tablet,18000,18,3600,Charlie
+2023-02-14,West,Laptop,60000,20,12000,Diana
+2023-03-05,North,Phone,33000,33,6600,Alice
+2023-04-02,East,Laptop,75000,25,15000,Charlie
+2023-05-08,North,Tablet,21000,21,4200,Alice
+2023-06-12,East,Phone,38000,38,7600,Charlie
+2023-07-04,North,Laptop,48000,16,9600,Alice
+2023-08-16,West,Laptop,66000,22,13200,Diana
